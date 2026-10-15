@@ -4,6 +4,8 @@ Thumbs.db
 Desktop.ini
 .vscode/
 .idea/
+.agents/
+.codex/
 *.swp
 *.swo
 
@@ -14,6 +16,7 @@ Desktop.ini
 *.key
 *.p12
 *.pfx
+0824_color_three_config.yaml
 
 # Dependencies
 node_modules/
@@ -37,6 +40,13 @@ target/
 .ruff_cache/
 coverage/
 *.log
+MvSdkLog/
+logs/
+image_captures/
+**/$(ALLUSERSPROFILE)/
+
+# Local snapshots
+*.bak*
 
 # Temporary files
 tmp/

@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>正在启动 RTK 标定</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#07101d;color:#edf5ff;font-family:"Microsoft YaHei",sans-serif}.card{width:min(520px,calc(100% - 40px));padding:38px;border:1px solid #223b58;border-radius:16px;background:#101e31;text-align:center;box-shadow:0 20px 60px #0005}.spinner{width:48px;height:48px;margin:0 auto 22px;border:4px solid #223b58;border-top-color:#34d5e5;border-radius:50%;animation:spin .8s linear infinite}h1{font-size:21px;margin:0 0 12px}p{color:#8fa5c0;line-height:1.7;margin:0}.error{color:#ff7b87}@keyframes spin{to{transform:rotate(360deg)}}
+  </style>
+</head>
+<body>
+  <section class="card"><div id="spinner" class="spinner"></div><h1 id="title">正在启动相机画面…</h1><p id="message">默认仅开启预览，不会自动运行 YOLO。<br>连接四台工业相机可能需要几秒钟。</p></section>
+  <script>
+    const error=new URLSearchParams(location.search).get('error');
+    if(error){document.querySelector('#spinner').style.display='none';document.querySelector('#title').textContent='标定画面启动失败';const message=document.querySelector('#message');message.textContent=error;message.className='error'}
+  </script>
+</body>
+</html>

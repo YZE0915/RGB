@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>智能视觉检测控制中心</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/report.css?v=2">
+  <link rel="stylesheet" href="/calibration.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand"><span class="brandmark">L</span><div><b>LIGHT VISION</b><small>智能检测控制中心</small></div></div>
+    <nav>
+      <button class="nav active" data-view="overview"><span>01</span>运行总览</button>
+      <button class="nav" data-view="cameras"><span>02</span>相机配置</button>
+      <button class="nav" data-view="model"><span>03</span>模型与采集</button>
+      <button class="nav" data-view="communication"><span>04</span>通信设置</button>
+      <button class="nav" data-view="calibration"><span>05</span>RTK 标定</button>
+      <button class="nav" data-view="advanced"><span>06</span>高级配置</button>
+      <button class="nav" data-view="logs"><span>07</span>运行日志</button>
+    </nav>
+    <div class="sidefoot"><i id="sideDot"></i><span id="sideStatus">视觉服务未启动</span></div>
+  </aside>
+  <main>
+    <header><div><h1 id="pageTitle">运行总览</h1><p id="pageHint">查看系统状态并控制检测任务</p></div><div class="actions"><button class="btn ghost" id="validateBtn">校验配置</button><button class="btn primary" id="saveBtn">保存配置</button></div></header>
+
+    <section id="overview" class="view active">
+      <div class="hero">
+        <div><span class="eyebrow">COLOR DETECTION NODE</span><h2>工业视觉，一屏掌控</h2><p>统一管理相机、YOLO 模型、采集参数与 MQTT / ZMQ 通信。</p></div>
+        <div class="runbox"><div class="orb"><span id="runIcon">■</span></div><div><b id="runTitle">系统待机</b><small id="runDesc">无需完成 RTK 标定，可独立启动相机与 YOLO</small></div><button class="btn start" id="runBtn">启动视觉服务</button></div>
+      </div>
+      <div class="metrics">
+        <article><small>启用相机</small><strong id="metricCams">--</strong><em>最多 4 台 GigE</em></article>
+        <article><small>推理设备</small><strong id="metricDevice">--</strong><em>YOLO 计算设备</em></article>
+        <article><small>通信协议</small><strong id="metricComm">--</strong><em>检测结果上报</em></article>
+        <article><small>采集帧率</small><strong id="metricFps">--</strong><em>每台相机目标值</em></article>
+      </div>
+      <div class="panel report-panel"><div class="panelhead compact-report-head"><div><h3>MQTT / ZMQ 实时上报</h3><p id="reportEndpoint">启动视觉服务后显示实际上报的数据</p></div><div class="report-state"><i id="reportDot"></i><b id="reportState">未运行</b><span id="reportTotal">0 条</span></div></div><div id="reportMessages" class="report-messages"><div class="report-empty">暂无上报数据</div></div></div>
+      <div class="panel main-live-panel">
+        <div class="panelhead main-live-head">
+          <div><h3>实时相机画面</h3><p id="runtimeHint">可以只看画面，不开启 YOLO 检测</p></div>
+          <div class="main-live-actions">
+            <div class="save-rate-control">
+              <label for="overviewImageSaveFps">原图保存帧率</label>
+              <input id="overviewImageSaveFps" type="number" min="0.1" step="0.1" value="1">
+              <span>FPS</span>
+              <button class="btn ghost" id="applyImageSaveFpsBtn">应用</button>
+            </div>
+            <button class="btn ghost" id="startImageSaveBtn">全部开始保存原图</button>
+            <button class="btn ghost" id="stopImageSaveBtn">全部停止保存</button>
+            <button class="btn ghost" id="exposureOffBtn">全部关闭曝光</button>
+            <button class="btn ghost" id="exposureOnceBtn">全部单次曝光</button>
+            <button class="btn ghost" id="exposureContinuousBtn">全部连续曝光</button>
+            <button class="btn ghost" id="previewModeBtn">只显示画面</button>
+            <button class="btn primary" id="detectModeBtn">开启 YOLO 检测</button>
+          </div>
+        </div>
+        <div id="mainLiveGrid" class="main-live-grid"><div class="runtime-empty">正在等待相机画面服务…</div></div>
+      </div>
+      <div class="panel"><div class="panelhead"><div><h3>相机节点</h3><p>当前启用设备和安装方向</p></div><button class="link" data-jump="cameras">管理相机 →</button></div><div id="cameraSummary" class="camera-summary"></div></div>
+      <div class="panel calibration-launch-panel"><div><h3>RTK 标定</h3><p>标定是独立功能，不影响视觉服务启动；需要时再进入标定。</p></div><button class="btn ghost" id="openCalibrationBtn">打开 RTK 标定窗口</button></div>
+    </section>
+
+    <section id="cameras" class="view"><div class="sectionlead"><div><h2>相机配置</h2><p>设置启用数量、设备身份、网络地址、镜头、安装方向和原图保存目录。</p></div><label class="compact">启用数量<select id="cameraCount"><option>1</option><option>2</option><option>3</option><option>4</option></select></label></div><div id="imageSaveForm" class="panel formpanel"><div class="panelhead"><div><h3>原始图片保存</h3><p>所有相机原始输出图片直接保存到同一个目录，不创建相机子目录。</p></div></div><div class="formgrid"></div></div><div id="cameraForms" class="camera-grid"></div></section>
+
+    <section id="model" class="view"><div class="panel formpanel"><div class="panelhead"><div><h3>模型与推理</h3><p>选择模型并调整检测阈值</p></div></div><div class="formgrid" id="modelForm"></div></div><div class="panel formpanel"><div class="panelhead"><div><h3>采集与画布</h3><p>硬件采集、检测画布和曝光参数</p></div></div><div class="formgrid" id="captureForm"></div></div></section>
+
+    <section id="communication" class="view"><div class="sectionlead"><div><h2>通信设置</h2><p>MQTT / ZMQ 检测结果上报</p></div></div><div class="protocol-switch"><button data-mode="mqtt">MQTT</button><button data-mode="zmq">ZMQ</button></div><div id="commForm" class="panel formpanel"><div class="formgrid"></div></div></section>
+
+    <section id="advanced" class="view"><div class="panel editorpanel"><div class="panelhead"><div><h3>完整高级配置</h3><p>保留原 YAML 的全部字段，以 JSON 形式编辑</p></div><button class="btn ghost" id="formatBtn">重新格式化</button></div><textarea id="advancedEditor" spellcheck="false"></textarea></div></section>
+
+    <section id="logs" class="view"><div class="panel logpanel"><div class="panelhead"><div><h3>检测程序日志</h3><p>实时显示相机、模型和通信运行信息</p></div><div class="live"><i></i>LIVE</div></div><pre id="logOutput">等待检测程序启动...</pre></div></section>
+
+    <section id="calibration" class="view">
+      <div class="hero calibration-hero"><div><span class="eyebrow">RTK CAMERA CALIBRATION</span><h2>无人机环绕标定</h2><p>用 RTK 理论方位/俯仰角，修正每台相机的实际安装偏差。</p></div><div class="calibration-flow"><b>RTK 坐标</b><i>→</i><b>理论角度</b><i>→</i><b>相机修正</b></div></div>
+      <div id="calibrationConfig" class="panel formpanel"><div class="panelhead"><div><h3>RTK 数据源</h3><p>所有相机统一使用整体设备经纬高作为 RTK 理论角原点</p></div></div><div class="formgrid"></div></div>
+      <div class="panel calibration-guide"><div class="panelhead"><div><h3>标定方式</h3><p>配置保存后，请在实时画面页执行标定</p></div></div><div class="guide-grid"><article><span>01</span><b>鼠标点击</b><p>RTK 到达后，点击画面中的无人机中心，适合 YOLO 不稳定时使用。</p></article><article><span>02</span><b>YOLO 自动</b><p>画面中只保留一个匹配目标，程序会自动累积样本并剔除异常点。</p></article></div></div>
+    </section>
+
+  </main>
+  <div id="toast"></div>
+  <script src="/app.js?v=10"></script>
+</body>
+</html>

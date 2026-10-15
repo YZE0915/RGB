@@ -1,0 +1,60 @@
+{
+  "observers": {
+    "c1": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "c2": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "c3": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "c4": [
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "updated_at": 1787720287.2789922,
+  "error_definition": "reported_angle_minus_rtk_angle_deg",
+  "corrections": {
+    "c1": {
+      "azimuth_deg": 0.0,
+      "elevation_deg": 0.0,
+      "samples": 0
+    },
+    "c2": {
+      "azimuth_deg": 0.0,
+      "elevation_deg": 0.0,
+      "samples": 0
+    },
+    "c3": {
+      "azimuth_deg": 0.0,
+      "elevation_deg": 0.0,
+      "samples": 0
+    },
+    "c4": {
+      "azimuth_deg": 0.0,
+      "elevation_deg": 0.0,
+      "samples": 0
+    }
+  },
+  "measurement_history": {
+    "c1": [],
+    "c2": [],
+    "c3": [],
+    "c4": []
+  },
+  "fit_results": {
+    "c1": null,
+    "c2": null,
+    "c3": null,
+    "c4": null
+  }
+}

@@ -1,0 +1,165 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>周视相机标定表生成器</title>
+  <style>
+    :root { color-scheme: dark; }
+    body { margin: 0; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #0f1115; color: #e8eef8; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 28px; }
+    h1 { margin: 0 0 8px; font-size: 28px; }
+    .sub { color: #9aa8bd; margin-bottom: 22px; line-height: 1.55; }
+    .panel { background: #171b24; border: 1px solid #2c3444; border-radius: 14px; padding: 18px; margin-bottom: 18px; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+    .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+    label { display: block; color: #b8c4d7; font-size: 13px; margin-bottom: 6px; }
+    input, select, textarea { width: 100%; box-sizing: border-box; border-radius: 10px; border: 1px solid #344054; background: #0f131b; color: #f2f6ff; padding: 10px 12px; font-size: 15px; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: #5aa2ff; box-shadow: 0 0 0 3px rgba(90,162,255,.18); }
+    button { border: 0; border-radius: 10px; padding: 10px 14px; font-size: 15px; font-weight: 650; cursor: pointer; color: white; background: #2d7dff; }
+    button.secondary { background: #30394a; }
+    button.good { background: #16a34a; }
+    .btns { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+    table { width: 100%; border-collapse: collapse; overflow: hidden; border-radius: 12px; }
+    th, td { border-bottom: 1px solid #2a3140; padding: 10px 9px; text-align: right; font-variant-numeric: tabular-nums; }
+    th:first-child, td:first-child { text-align: left; }
+    th { color: #aebbd0; background: #10151e; font-weight: 650; }
+    tr:hover td { background: rgba(90,162,255,.06); }
+    .note { color: #aab6c8; font-size: 13px; line-height: 1.55; }
+    .warn { color: #ffd166; }
+    textarea { height: 270px; resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; line-height: 1.45; }
+    .pill { display: inline-block; padding: 3px 8px; border-radius: 999px; background: #243044; color: #bcd2f7; font-size: 12px; margin-left: 8px; }
+    @media (max-width: 900px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } .wrap { padding: 16px; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>周视相机标定表生成器 <span class="pill">2048×1500 全视场 Binning</span></h1>
+    <div class="sub">
+      只需要填入 <b>CAM101 广角中心方位角</b> 和 <b>CAM111 长焦中心方位角</b>。编号按你确认的“逆时针递增”，所以编号 +1 时 yaw 减 60°。<br>
+      输出可直接复制到 <code>0824_mono_three_config.yaml</code> 的 <code>calibration.cameras</code> 区域；后续代码支持 <code>fx/fy/roll</code> 后可使用完整版。
+    </div>
+
+    <div class="panel">
+      <div class="grid">
+        <div>
+          <label>CAM101 广角中心方位角 yaw_wide / °</label>
+          <input id="wideYaw" type="number" step="0.01" value="37.00" />
+        </div>
+        <div>
+          <label>CAM111 长焦中心方位角 yaw_tele / °</label>
+          <input id="teleYaw" type="number" step="0.01" value="98.63" />
+        </div>
+        <div>
+          <label>广角俯仰角 / °</label>
+          <input id="wideEl" type="number" step="0.01" value="0.00" />
+        </div>
+        <div>
+          <label>长焦俯仰角 / °</label>
+          <input id="teleEl" type="number" step="0.01" value="31.00" />
+        </div>
+        <div>
+          <label>图像宽度</label>
+          <input id="imgW" type="number" step="1" value="2048" />
+        </div>
+        <div>
+          <label>图像高度</label>
+          <input id="imgH" type="number" step="1" value="1500" />
+        </div>
+        <div>
+          <label>编号方向</label>
+          <select id="direction">
+            <option value="-60" selected>编号递增 = 逆时针，yaw -60°</option>
+            <option value="60">编号递增 = 顺时针，yaw +60°</option>
+          </select>
+        </div>
+        <div>
+          <label>长焦安装旋转</label>
+          <select id="teleRoll">
+            <option value="90" selected>顺时针 90°，roll=90°，H/V交换</option>
+            <option value="-90">逆时针 90°，roll=-90°，H/V交换</option>
+            <option value="0">不旋转，roll=0°</option>
+          </select>
+        </div>
+      </div>
+      <div class="btns">
+        <button onclick="render()">重新计算</button>
+        <button class="secondary" onclick="copyYaml()">复制 YAML</button>
+        <button class="secondary" onclick="copyJson()">复制 JSON</button>
+      </div>
+      <p class="note warn">注意：理论视场角用于 fx/fy 初值；yaw/elevation 建议用你实测中心方向修正。单相机仍只能输出方位角/俯仰角，不能单独得到距离。</p>
+    </div>
+
+    <div class="panel">
+      <h2>计算得到的 12 台相机参数</h2>
+      <table id="tbl"></table>
+    </div>
+
+    <div class="panel">
+      <h2>YAML 输出</h2>
+      <textarea id="yamlOut" spellcheck="false"></textarea>
+    </div>
+
+    <div class="panel">
+      <h2>JSON 输出</h2>
+      <textarea id="jsonOut" spellcheck="false"></textarea>
+    </div>
+  </div>
+
+<script>
+const wideIds = [101,102,103,104,105,106];
+const teleIds = [111,112,113,114,115,116];
+const wideFov = {h: 60.98, v: 46.66};
+const teleFovNormal = {h: 16.09, v: 11.82};
+function deg2rad(d){ return d * Math.PI / 180; }
+function norm360(v){ v = v % 360; return v < 0 ? v + 360 : v; }
+function round2(v){ return Math.round(v * 100) / 100; }
+function round1(v){ return Math.round(v * 10) / 10; }
+function fFromFov(size, fovDeg){ return size / (2 * Math.tan(deg2rad(fovDeg) / 2)); }
+function buildRows(){
+  const w = Number(document.getElementById('imgW').value);
+  const h = Number(document.getElementById('imgH').value);
+  const wideYaw = Number(document.getElementById('wideYaw').value);
+  const teleYaw = Number(document.getElementById('teleYaw').value);
+  const wideEl = Number(document.getElementById('wideEl').value);
+  const teleEl = Number(document.getElementById('teleEl').value);
+  const step = Number(document.getElementById('direction').value);
+  const teleRoll = Number(document.getElementById('teleRoll').value);
+  const teleRotated = Math.abs(teleRoll) === 90;
+  const teleFov = teleRotated ? {h: teleFovNormal.v, v: teleFovNormal.h} : teleFovNormal;
+  const wideFx = fFromFov(w, wideFov.h);
+  const wideFy = fFromFov(h, wideFov.v);
+  const teleFx = fFromFov(w, teleFov.h);
+  const teleFy = fFromFov(h, teleFov.v);
+  const rows = [];
+  wideIds.forEach((id, i) => rows.push({
+    id: String(id), group: 'wide-12mm', fx: round1(wideFx), fy: round1(wideFy),
+    fov_h: wideFov.h, fov_v: wideFov.v, yaw: round2(norm360(wideYaw + step*i)), elevation: round2(wideEl), roll: 0
+  }));
+  teleIds.forEach((id, i) => rows.push({
+    id: String(id), group: 'tele-50mm', fx: round1(teleFx), fy: round1(teleFy),
+    fov_h: teleFov.h, fov_v: teleFov.v, yaw: round2(norm360(teleYaw + step*i)), elevation: round2(teleEl), roll: teleRoll
+  }));
+  return rows;
+}
+function render(){
+  const rows = buildRows();
+  const tbl = document.getElementById('tbl');
+  tbl.innerHTML = `<tr><th>CAM</th><th>组别</th><th>yaw</th><th>elevation</th><th>roll</th><th>fx</th><th>fy</th><th>H FOV</th><th>V FOV</th></tr>` + rows.map(r =>
+    `<tr><td>CAM_${r.id}</td><td>${r.group}</td><td>${r.yaw.toFixed(2)}</td><td>${r.elevation.toFixed(2)}</td><td>${r.roll.toFixed(2)}</td><td>${r.fx.toFixed(1)}</td><td>${r.fy.toFixed(1)}</td><td>${r.fov_h.toFixed(2)}</td><td>${r.fov_v.toFixed(2)}</td></tr>`
+  ).join('');
+  const yaml = ['calibration:', '  cameras:'];
+  rows.forEach(r => {
+    yaml.push(`    "${r.id}": {fx: ${r.fx.toFixed(1)}, fy: ${r.fy.toFixed(1)}, yaw: ${r.yaw.toFixed(2)}, elevation: ${r.elevation.toFixed(2)}, roll: ${r.roll.toFixed(2)}, fov_h: ${r.fov_h.toFixed(2)}, fov_v: ${r.fov_v.toFixed(2)}}`);
+  });
+  document.getElementById('yamlOut').value = yaml.join('\n');
+  const obj = {calibration: {cameras: {}}};
+  rows.forEach(r => { obj.calibration.cameras[r.id] = r; });
+  document.getElementById('jsonOut').value = JSON.stringify(obj, null, 2);
+}
+async function copyYaml(){ await navigator.clipboard.writeText(document.getElementById('yamlOut').value); alert('已复制 YAML'); }
+async function copyJson(){ await navigator.clipboard.writeText(document.getElementById('jsonOut').value); alert('已复制 JSON'); }
+render();
+</script>
+</body>
+</html>

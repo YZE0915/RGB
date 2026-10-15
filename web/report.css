@@ -1,0 +1,37 @@
+.report-panel { margin-top: 17px; }
+#overview .report-panel { margin-bottom: 17px; padding: 15px 18px; }
+.compact-report-head { margin-bottom: 10px; }
+.compact-report-head p { max-width: 760px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.calibration-launch-panel { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-top: 17px; }
+.calibration-launch-panel p { color: var(--muted); font-size: 12px; margin-top: 6px; }
+.calibration-launch-panel .btn { flex: 0 0 auto; }
+.report-state { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: 11px; }
+.report-state i { width: 8px; height: 8px; border-radius: 50%; background: #64758a; }
+.report-state i.on { background: var(--green); box-shadow: 0 0 10px var(--green); }
+.report-state i.waiting { background: #f5bd4f; box-shadow: 0 0 10px #f5bd4f88; }
+.report-state b { color: var(--text); font-size: 12px; }
+.report-state span { padding-left: 9px; border-left: 1px solid var(--line); }
+.report-messages { height: 168px; overflow: auto; border: 1px solid #203853; border-radius: 8px; background: #07111e; font: 10px/1.55 monospace; }
+.report-empty { padding: 64px 20px; text-align: center; color: var(--muted); font-size: 12px; }
+.report-line { display: grid; grid-template-columns: auto auto auto auto minmax(260px, 1fr); align-items: baseline; gap: 8px; padding: 5px 8px; border-bottom: 1px solid #14283e; white-space: nowrap; }
+.report-line:last-child { border-bottom: 0; }
+.report-line time { color: var(--muted); }
+.report-line b { color: #dbeaff; }
+.report-line em { color: var(--green); font-style: normal; }
+.report-line code { white-space: pre-wrap; overflow-wrap: anywhere; color: #91a9c2; }
+.report-protocol { color: var(--cyan); font-weight: 700; }
+.main-live-controls { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 10px 11px; }
+.main-live-controls button { border: 1px solid #29415e; border-radius: 7px; background: #13273e; color: var(--text); padding: 7px 9px; cursor: pointer; font-size: 11px; }
+.main-live-controls button:hover { border-color: var(--cyan); color: var(--cyan); }
+.save-rate-control { display: flex; align-items: center; gap: 7px; padding: 5px 7px 5px 10px; border: 1px solid #29415d; border-radius: 8px; background: #0a1727; color: #91a5bf; font-size: 11px; }
+.save-rate-control input { width: 68px; border: 0; border-bottom: 1px solid #35506f; background: transparent; color: var(--text); padding: 5px 3px; outline: 0; text-align: center; }
+.save-rate-control input:focus { border-color: var(--cyan); }
+.save-rate-control .btn { padding: 6px 10px; font-size: 11px; }
+
+@media (max-width: 700px) {
+  .report-state { flex-wrap: wrap; }
+  .calibration-launch-panel { align-items: stretch; flex-direction: column; }
+  .report-line { grid-template-columns: auto auto auto minmax(220px, 1fr); }
+  .report-line em { display: none; }
+  .save-rate-control { width: 100%; justify-content: flex-start; }
+}
