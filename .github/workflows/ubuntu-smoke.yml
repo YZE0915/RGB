@@ -30,3 +30,35 @@ jobs:
           from tiled_inference import tile_layout
           print('Tiles per frame:', len(tile_layout(data['detection'])[1]))
           PY
+      - name: Check HTTP control center and run configured weights on CPU
+        env:
+          YOLO_OFFLINE: 'true'
+          OMP_NUM_THREADS: '2'
+        run: |
+          set -euo pipefail
+          python -m pip install torch==2.5.1 torchvision==0.20.1 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -r requirements_linux.txt
+          python - <<'PY'
+          import json, threading
+          from urllib.request import urlopen
+          import numpy as np
+          from ultralytics import YOLO
+          import web_ui_server as ui
+          from tiled_inference import portrait_frame, tile_layout, predict_tiles
+          with ui.ThreadingHTTPServer(('127.0.0.1', 0), ui.Handler) as server:
+              threading.Thread(target=server.serve_forever, daemon=True).start()
+              base = 'http://127.0.0.1:%d' % server.server_port
+              with urlopen(base + '/', timeout=10) as r:
+                  assert r.status == 200
+              with urlopen(base + '/api/config', timeout=10) as r:
+                  config = json.load(r)
+              server.shutdown()
+          print('HTTP OK')
+          model = YOLO(config['model']['path'])
+          layout = tile_layout(config['detection'])
+          frame = portrait_frame(np.zeros((3000,4096,3), dtype=np.uint8))
+          predictions = list(predict_tiles(model, [frame], layout=layout, device='cpu',
+                                           conf=config['model']['confidence_threshold'], verbose=False))
+          assert len(predictions) == 1 and predictions[0][0].shape[1] == 6
+          print('CPU inference OK:', len(layout[1]), 'tiles')
+          PY
