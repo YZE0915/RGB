@@ -5,8 +5,8 @@ model:
   imgsz: 1056
   inference_fps: 10
 detection:
-  width: 4096
-  height: 3000
+  width: 3000
+  height: 4096
   resize_mode: letterbox
   pad_value: 0
 false_positive_suppression:
@@ -19,8 +19,8 @@ false_positive_suppression:
   suppress_confidence_below: 0.9
 debug:
   display: true
-  preview_width: 640
-  preview_height: 480
+  preview_width: 375
+  preview_height: 512
   window_name: Color Detector Debug
   window_width: 1280
   window_height: 720
@@ -63,15 +63,15 @@ camera_identity:
       longitude_deg: 0
       altitude_m: 0
     intrinsics:
-      fx: 4789.881805
-      fy: 4671.952974
-      cx: 2048.0
-      cy: 1500.0
+      fx: 4671.952974
+      fy: 4789.881805
+      cx: 1500.0
+      cy: 2048.0
     lens:
       type: 16mm
       model: 16mm
-      hfov_deg: 46.3
-      vfov_deg: 35.6
+      hfov_deg: 35.6
+      vfov_deg: 46.3
       dfov_deg: 56.266242
   - role: c2
     name: RGB3
@@ -86,15 +86,15 @@ camera_identity:
       longitude_deg: 0
       altitude_m: 0
     intrinsics:
-      fx: 4789.881805
-      fy: 4671.952974
-      cx: 2048.0
-      cy: 1500.0
+      fx: 4671.952974
+      fy: 4789.881805
+      cx: 1500.0
+      cy: 2048.0
     lens:
       type: 16mm
       model: 16mm
-      hfov_deg: 46.3
-      vfov_deg: 35.6
+      hfov_deg: 35.6
+      vfov_deg: 46.3
       dfov_deg: 56.266242
   - role: c3
     name: RGB2
@@ -109,15 +109,15 @@ camera_identity:
       longitude_deg: 0
       altitude_m: 0
     intrinsics:
-      fx: 4789.881805
-      fy: 4671.952974
-      cx: 2048.0
-      cy: 1500.0
+      fx: 4671.952974
+      fy: 4789.881805
+      cx: 1500.0
+      cy: 2048.0
     lens:
       type: 16mm
       model: 16mm
-      hfov_deg: 46.3
-      vfov_deg: 35.6
+      hfov_deg: 35.6
+      vfov_deg: 46.3
       dfov_deg: 56.266242
   - role: c4
     name: RGB1
@@ -132,15 +132,15 @@ camera_identity:
       longitude_deg: 0
       altitude_m: 0
     intrinsics:
-      fx: 4789.881805
-      fy: 4671.952974
-      cx: 2048.0
-      cy: 1500.0
+      fx: 4671.952974
+      fy: 4789.881805
+      cx: 1500.0
+      cy: 2048.0
     lens:
       type: 16mm
       model: 16mm
-      hfov_deg: 46.3
-      vfov_deg: 35.6
+      hfov_deg: 35.6
+      vfov_deg: 46.3
       dfov_deg: 56.266242
 device_location:
   device_id: DEVICE_001

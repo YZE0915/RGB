@@ -1,27 +1,40 @@
 """Full sensor acquisition and batched, overlapping YOLO tiles."""
 import numpy as np
 
-WIDTH, HEIGHT, SIZE = 4096, 3000, 1056
-OFFSETS = tuple((round(col * (WIDTH - SIZE) / 3), row * (HEIGHT - SIZE) // 2)
-                for row in range(3) for col in range(4))
+import cv2
+
+WIDTH, HEIGHT, SIZE = 3000, 4096, 1056
+OFFSETS = tuple((col * (WIDTH - SIZE) // 2, round(row * (HEIGHT - SIZE) / 3))
+                for row in range(4) for col in range(3))
+
+
+def portrait_frame(bgr):
+    """MVS delivers landscape Bayer frames. Rotate only after demosaicing."""
+    if bgr.shape[:2] == (HEIGHT, WIDTH):
+        return bgr
+    if bgr.shape[:2] != (WIDTH, HEIGHT):
+        raise ValueError(f'Unexpected sensor dimensions: {bgr.shape}')
+    return cv2.rotate(bgr, cv2.ROTATE_90_CLOCKWISE)
 
 
 def native_config(data):
-    """Migrate principal points from the old padded canvas, once."""
+    """Convert legacy landscape principal points to upright edge coordinates."""
     det = data.setdefault('detection', {})
     w, h = int(det.get('width', 1920)), int(det.get('height', 1080))
-    aw, ah = w, h
-    if det.get('resize_mode', 'letterbox') != 'stretch':
-        scale = min(w / WIDTH, h / HEIGHT)
-        aw, ah = round(WIDTH * scale), round(HEIGHT * scale)
-    for role in data.get('camera_identity', {}).get('roles', []):
-        k = role.setdefault('intrinsics', {})
-        k['cx'] = WIDTH / 2 + (float(k.get('cx', w / 2)) - w / 2) * WIDTH / aw
-        k['cy'] = HEIGHT / 2 + (float(k.get('cy', h / 2)) - h / 2) * HEIGHT / ah
-        k.update(width=WIDTH, height=HEIGHT)
+    if (w, h) != (WIDTH, HEIGHT):
+        aw, ah = w, h
+        if det.get('resize_mode', 'letterbox') != 'stretch':
+            scale = min(w / HEIGHT, h / WIDTH)
+            aw, ah = round(HEIGHT * scale), round(WIDTH * scale)
+        for role in data.get('camera_identity', {}).get('roles', []):
+            k = role.setdefault('intrinsics', {})
+            x, y = float(k.get('cx', w / 2)), float(k.get('cy', h / 2))
+            k.update(cx=WIDTH / 2 - (y - h / 2) * WIDTH / ah,
+                     cy=HEIGHT / 2 + (x - w / 2) * HEIGHT / aw,
+                     width=WIDTH, height=HEIGHT)
     det.update(width=WIDTH, height=HEIGHT, resize_mode='letterbox')
     data.setdefault('camera_settings', {}).update(
-        width=WIDTH, height=HEIGHT, decimation_horizontal=1, decimation_vertical=1)
+        width=HEIGHT, height=WIDTH, decimation_horizontal=1, decimation_vertical=1)
     data.setdefault('model', {})['imgsz'] = SIZE
     return data
 

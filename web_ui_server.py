@@ -26,11 +26,11 @@ log_lines = []
 lock = threading.Lock()
 
 LENS_PRESETS = {
-    '12mm': {'model': 'MVL-KF1228M-12MPE', 'hfov_deg': 60.98, 'vfov_deg': 46.66,
+    '12mm': {'model': 'MVL-KF1228M-12MPE', 'hfov_deg': 46.66, 'vfov_deg': 60.98,
              'dfov_deg': 72.26},
-    '16mm': {'model': '16mm', 'hfov_deg': 46.3, 'vfov_deg': 35.6,
+    '16mm': {'model': '16mm', 'hfov_deg': 35.6, 'vfov_deg': 46.3,
              'dfov_deg': 56.266242},
-    '50mm': {'model': 'MVL-KF5024M-25MP', 'hfov_deg': 16.09, 'vfov_deg': 11.82,
+    '50mm': {'model': 'MVL-KF5024M-25MP', 'hfov_deg': 11.82, 'vfov_deg': 16.09,
              'dfov_deg': 19.87},
 }
 
@@ -43,8 +43,7 @@ def normalize_lens_presets(data):
     roles = data.get('camera_identity', {}).get('roles', [])
     capture = data.get('camera_settings', {})
     detection = data.get('detection', {})
-    source_w = float(capture.get('width', 2048))
-    source_h = float(capture.get('height', 1500))
+    source_w, source_h = 3000, 4096
     canvas_w = float(detection.get('width', 2048))
     canvas_h = float(detection.get('height', 1500))
     if str(detection.get('resize_mode', 'letterbox')).lower() == 'stretch':

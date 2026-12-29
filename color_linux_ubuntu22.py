@@ -90,7 +90,7 @@ CONFIG_PATH = os.path.join(APP_DIR, '0824_color_three_config.yaml')
 with open(CONFIG_PATH, encoding='utf-8') as f:
     yaml_config = yaml.safe_load(f)
 
-from tiled_inference import native_config, predict_tiles
+from tiled_inference import native_config, predict_tiles, portrait_frame
 native_config(yaml_config)
 
 
@@ -155,12 +155,12 @@ BAYER_CONVERT_CODES = {
 }
 
 LENS_FOV_PRESETS = {
-    '12mm': {'model': 'MVL-KF1228M-12MPE', 'hfov_deg': 60.98, 'vfov_deg': 46.66,
+    '12mm': {'model': 'MVL-KF1228M-12MPE', 'hfov_deg': 46.66, 'vfov_deg': 60.98,
              'dfov_deg': 72.26},
     # IMX304 + 16 mm lens: use the confirmed effective horizontal/vertical FOV.
-    '16mm': {'model': '16mm', 'hfov_deg': 46.3, 'vfov_deg': 35.6,
+    '16mm': {'model': '16mm', 'hfov_deg': 35.6, 'vfov_deg': 46.3,
              'dfov_deg': 56.266242},
-    '50mm': {'model': 'MVL-KF5024M-25MP', 'hfov_deg': 16.09, 'vfov_deg': 11.82,
+    '50mm': {'model': 'MVL-KF5024M-25MP', 'hfov_deg': 11.82, 'vfov_deg': 16.09,
              'dfov_deg': 19.87},
 }
 
@@ -1045,8 +1045,7 @@ class Color3YoloSaveApp:
         self.resize_pad_value = int(DETECTION_CONFIG.get('pad_value', 0))
         self.resize_log_lock = threading.Lock()
         self.resize_logged_cameras = set()
-        source_width = int(CAMERA_CONFIG.get('width', 4096))
-        source_height = int(CAMERA_CONFIG.get('height', 3000))
+        source_width, source_height = self.det_w, self.det_h
         if self.resize_mode == 'letterbox':
             active_width, active_height, pad_x, pad_y, _ = letterbox_dimensions(
                 source_width, source_height, self.det_w, self.det_h)
@@ -1752,6 +1751,8 @@ class Color3YoloSaveApp:
             bgr = cam.get_bgr_frame()
             if bgr is not None:
                 ts = time.perf_counter()
+                bgr = portrait_frame(bgr)
+                self.write_video_frame(cam.cam_id, bgr)
                 if self.resize_mode == 'letterbox':
                     det_frame, resize_info = letterbox_frame(
                         bgr, self.det_w, self.det_h, self.resize_pad_value)
@@ -2020,7 +2021,7 @@ class Color3YoloSaveApp:
             detection = self.latest_detections.get(ip)
 
         preview_w = max(320, int(DEBUG_CONFIG.get('preview_width', 640)))
-        preview_h = max(240, int(DEBUG_CONFIG.get('preview_height', 480)))
+        preview_h = round(preview_w * self.det_h / self.det_w)
         if item is None:
             fitted = np.zeros((preview_h, preview_w, 3), dtype=np.uint8)
             frame_ts = None
@@ -2060,15 +2061,15 @@ class Color3YoloSaveApp:
             height, width = item[1].shape[:2]
             return int(width), int(height)
         cam = next((camera for camera in self.cameras if camera.cam_ip == ip), None)
-        return (int(cam.width), int(cam.height)) if cam is not None else (0, 0)
+        return (self.det_w, self.det_h) if cam is not None else (0, 0)
 
     def raw_normalized_to_detection(self, ip, nx, ny):
         """Map a click on the raw camera frame into the detection canvas."""
         nx = min(1.0, max(0.0, float(nx)))
         ny = min(1.0, max(0.0, float(ny)))
         raw_w, raw_h = self.raw_camera_size(ip)
-        raw_w = raw_w or int(CAMERA_CONFIG.get('width', self.det_w))
-        raw_h = raw_h or int(CAMERA_CONFIG.get('height', self.det_h))
+        raw_w = raw_w or self.det_w
+        raw_h = raw_h or self.det_h
         if self.resize_mode == 'letterbox':
             active_w, active_h, pad_x, pad_y, _scale = letterbox_dimensions(
                 raw_w, raw_h, self.det_w, self.det_h)
@@ -2078,8 +2079,8 @@ class Color3YoloSaveApp:
     def detection_to_raw_normalized(self, ip, x, y):
         """Map a detection-canvas point back onto the raw camera image."""
         raw_w, raw_h = self.raw_camera_size(ip)
-        raw_w = raw_w or int(CAMERA_CONFIG.get('width', self.det_w))
-        raw_h = raw_h or int(CAMERA_CONFIG.get('height', self.det_h))
+        raw_w = raw_w or self.det_w
+        raw_h = raw_h or self.det_h
         if self.resize_mode == 'letterbox':
             active_w, active_h, pad_x, pad_y, _scale = letterbox_dimensions(
                 raw_w, raw_h, self.det_w, self.det_h)
