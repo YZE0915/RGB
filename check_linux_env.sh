@@ -1,58 +1,25 @@
 #!/usr/bin/env bash
-set -u
-
+set -euo pipefail
 cd "$(dirname "$0")"
-
-echo "[INFO] Python:"
-python3 --version
-python3 - <<'PY'
-import struct, sys
-print("Python executable:", sys.executable)
-print("Python bits:", struct.calcsize("P") * 8)
-PY
-
-echo
-echo "[INFO] Project files:"
-for file in color_linux_ubuntu22.py 0824_color_three_config.yaml weights/best_14000_0730.pt MvImport/MvCameraControl_class.py; do
-  if [ -e "$file" ]; then
-    echo "[OK] $file"
-  else
-    echo "[MISSING] $file"
-  fi
-done
-
-echo
-echo "[INFO] MVS SDK:"
-for file in /opt/MVS/lib/64/libMvCameraControl.so /opt/MVS/lib/libMvCameraControl.so /usr/local/MVS/lib/64/libMvCameraControl.so; do
-  if [ -e "$file" ]; then
-    echo "[OK] $file"
-  fi
-done
-
-echo
-echo "[INFO] Python packages:"
-python3 - <<'PY'
-mods = ["cv2", "numpy", "yaml", "paho.mqtt.client", "zmq", "torch", "ultralytics", "PIL"]
-for name in mods:
-    try:
-        __import__(name)
-        print("[OK]", name)
-    except Exception as exc:
-        print("[MISSING]", name, exc)
-try:
-    import torch
-    print("PyTorch:", torch.__version__)
-    print("CUDA available:", torch.cuda.is_available())
-    if torch.cuda.is_available():
-        print("GPU:", torch.cuda.get_device_name(0))
-except Exception as exc:
-    print("Torch check failed:", exc)
-PY
-
-echo
-echo "[INFO] ffmpeg:"
-if command -v ffmpeg >/dev/null 2>&1; then
-  ffmpeg -version | head -n 1
-else
-  echo "[MISSING] ffmpeg"
-fi
+for script in RGB.sh run_color_linux.sh; do bash -n "$script"; done
+command -v conda >/dev/null || { echo 'Missing conda'; exit 1; }
+command -v ffmpeg >/dev/null || { echo 'Missing ffmpeg'; exit 1; }
+export MVS_ROOT="${MVS_ROOT:-/opt/MVS}"
+export MVCAM_COMMON_RUNENV="$MVS_ROOT/lib"
+export LD_LIBRARY_PATH="$MVS_ROOT/lib/64:$MVS_ROOT/lib:$MVS_ROOT/lib/64/genicam/bin/Linux64_x64:${LD_LIBRARY_PATH:-}"
+conda run --no-capture-output -n color_detector python -c '
+import platform, sys, os
+print(platform.platform(), sys.version)
+import tkinter, cv2, torch, torchvision, paho.mqtt.client, zmq, PIL
+from ultralytics import YOLO
+from web_ui_server import load_config, validate_config
+data = validate_config(load_config(), allow_missing_rtk_locations=True)
+model = data["model"]
+print("Configured model:", model["path"])
+print("CUDA available:", torch.cuda.is_available())
+if str(model.get("device","cuda:0")).startswith("cuda"):
+    torch.empty(1, device=model.get("device","cuda:0"))
+from color_linux_ubuntu22 import Color3YoloSaveApp
+YOLO(model["path"])
+print("[OK] Dependencies, camera SDK, configuration and model load. Camera capture not tested.")
+'

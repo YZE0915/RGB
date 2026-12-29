@@ -55,7 +55,7 @@ def configure_linux_mvs_sdk():
     lib_candidates = []
     configured_runtime = os.getenv('MVCAM_COMMON_RUNENV', '').strip()
     if configured_runtime:
-        lib_candidates.append(configured_runtime)
+        lib_candidates.extend([os.path.join(configured_runtime, '64'), configured_runtime])
     lib_candidates.extend([
         '/opt/MVS/lib/aarch64',
         '/opt/MVS/lib/64',

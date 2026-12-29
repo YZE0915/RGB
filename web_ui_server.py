@@ -180,7 +180,7 @@ def start_detector(start_mode=None):
     else:
         env.pop('LIGHT_START_MODE', None)
     process = subprocess.Popen(
-        [str(RUN_SCRIPT)], cwd=APP_DIR, stdout=subprocess.PIPE,
+        ['bash', str(RUN_SCRIPT)], cwd=APP_DIR, stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT, text=True, bufsize=1, start_new_session=True,
         env=env)
     threading.Thread(target=capture_output, args=(process,), daemon=True).start()

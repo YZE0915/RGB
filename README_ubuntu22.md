@@ -18,14 +18,14 @@ config_gui.py                  Tkinter 配置界面
 zmq_detection_bridge.py        ZMQ OPTI 发布与命令订阅
 weights/*.pt                   YOLO 模型目录
 MvImport/                      MVS Python wrapper
-Installers/MVS_Linux_x86_64/   内置 Linux x86_64 MVS SDK 安装包
+Installers/MVS_Linux_x86_64/   外部 Linux x86_64 MVS SDK 安装包放置目录
 install_mvs_sdk_ubuntu22.sh    安装 MVS SDK
 run_color_linux.sh             启动检测
 check_linux_env.sh             环境检查
 install_python_deps_ubuntu22.sh Python 依赖安装
 ```
 
-Windows 的 `MVS/Runtime/Win64_x64` 和 `.dll` 不能在 Linux 使用。本目录已经内置 Linux x86_64 版 MVS SDK 安装包。
+Windows 的 `MVS/Runtime/Win64_x64` 和 `.dll` 不能在 Linux 使用。仓库不含 Linux MVS 安装包。
 
 ## 安装系统依赖
 
@@ -42,7 +42,7 @@ nvidia-smi
 
 ## 安装海康 MVS Linux SDK
 
-本包已经带了 x86_64 安装包：
+如已安装 SDK 可跳过。否则请从海康机器人官方获取 Linux x86_64 安装包并放到以下路径，或用 bash install_mvs_sdk_ubuntu22.sh /path/to/MVS.deb 指定实际文件。
 
 ```text
 Installers/MVS_Linux_x86_64/MVS-5.0.2_x86_64_20260728.deb
@@ -51,8 +51,8 @@ Installers/MVS_Linux_x86_64/MVS-5.0.2_x86_64_20260728.deb
 在新 Ubuntu 22.04 电脑上执行：
 
 ```bash
-cd camera_linux_ubuntu22
-./install_mvs_sdk_ubuntu22.sh
+cd RGB
+bash install_mvs_sdk_ubuntu22.sh
 ```
 
 安装完成后，通常应能看到：
@@ -88,9 +88,9 @@ conda activate color_detector
 ### 安装项目依赖
 
 ```bash
-cd camera_linux_ubuntu22
+cd RGB
 conda activate color_detector
-./install_python_deps_ubuntu22.sh
+bash install_python_deps_ubuntu22.sh
 ```
 
 如果你的驱动不适配 `cu121`，请按 PyTorch 官方命令安装与你驱动匹配的 CUDA 版本，然后再执行：
@@ -105,7 +105,7 @@ python -m pip install -r requirements_linux.txt
 
 ```bash
 conda activate color_detector
-./check_linux_env.sh
+bash check_linux_env.sh
 ```
 
 重点确认：
@@ -113,14 +113,14 @@ conda activate color_detector
 ```text
 CUDA available: True
 libMvCameraControl.so 存在
-weights/best_14000_0730.pt 存在
+weights/vis_0812_add.pt 存在
 ```
 
 ## 配置
 
 ```bash
 conda activate color_detector
-./open_config_gui.sh
+bash open_config_gui.sh
 ```
 
 该命令会启动本机 HTML 控制中心并打开 `http://127.0.0.1:8765`。
@@ -169,7 +169,7 @@ ZMQ 模式下，相机预览始终运行；`start` 开启 YOLO 与目标上报�
 
 ```yaml
 model:
-  path: weights/best_14000_0730.pt
+  path: weights/vis_0812_add.pt
   confidence_threshold: 0.1
   device: cuda:0
   imgsz: 1056
@@ -211,15 +211,15 @@ zmq:
 日常使用只需执行：
 
 ```bash
-./RGB.sh
+bash RGB.sh
 ```
 
 浏览器会打开 HTML 控制中心，再从页面启动或停止检测。
-如需绕过控制中心直接启动检测，仍可执行 `./run_color_linux.sh`。
+如需绕过控制中心直接启动检测，仍可执行 `bash run_color_linux.sh`。
 
 ```bash
 conda activate color_detector
-./run_color_linux.sh
+bash run_color_linux.sh
 ```
 
 正常会看到：
@@ -270,7 +270,7 @@ networkingMode=mirrored
 如果提示找不到 `libMvCameraControl.so`，说明 Linux MVS SDK 没安装，或路径不是 `/opt/MVS`。可以这样指定：
 
 ```bash
-MVS_ROOT=/你的/MVS/安装路径 ./run_color_linux.sh
+MVS_ROOT=/你的/MVS/安装路径 bash run_color_linux.sh
 ```
 
 如果 CUDA 是 False，先检查：

@@ -1,0 +1,32 @@
+name: Ubuntu 22.04 smoke test
+on:
+  push:
+    branches: [codex/native-1056-tiles]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Test offline processing and control panel without cameras
+        run: |
+          set -euo pipefail
+          for script in *.sh; do bash -n "$script"; done
+          python -m compileall -q *.py MvImport tests
+          node --check web/app.js
+          python -m pip install numpy opencv-python-headless PyYAML Pillow
+          python -m unittest discover -s tests
+          python - <<'PY'
+          import web_ui_server as ui
+          data = ui.validate_config(ui.load_config(), allow_missing_rtk_locations=True)
+          assert ui.WEB_DIR.joinpath('index.html').is_file()
+          from tiled_inference import tile_layout
+          print('Tiles per frame:', len(tile_layout(data['detection'])[1]))
+          PY
