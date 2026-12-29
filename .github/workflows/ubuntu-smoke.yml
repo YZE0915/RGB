@@ -1,7 +1,7 @@
 name: Ubuntu 22.04 smoke test
 on:
   push:
-    branches: [codex/native-1056-tiles]
+    branches: [main]
 permissions:
   contents: read
 jobs:
