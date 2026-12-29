@@ -1,0 +1,196 @@
+model:
+  path: weights/vis_0812_add.pt
+  confidence_threshold: 0.4
+  device: cuda:0
+  imgsz: 1056
+  inference_fps: 10
+detection:
+  width: 4096
+  height: 3000
+  resize_mode: letterbox
+  pad_value: 0
+false_positive_suppression:
+  enabled: true
+  match_radius_px: 110
+  min_hits: 5
+  min_duration_sec: 6
+  hold_time_sec: 120
+  forget_time_sec: 30
+  suppress_confidence_below: 0.9
+debug:
+  display: true
+  preview_width: 640
+  preview_height: 480
+  window_name: Color Detector Debug
+  window_width: 1280
+  window_height: 720
+image_save:
+  base_dir: image_captures
+  fps: 1
+calibration:
+  result_file: camera_calibration.json
+  rtk_log_dir: rtk_logs
+  error_log_dir: rtk_error_logs
+  device_heading_deg: 0
+  min_samples: 5
+  max_rtk_age_s: 1.5
+  auto_class_name: ''
+  rtk_mqtt:
+    enabled: true
+    host: 106.52.252.194
+    port: 1883
+    topic: detection/rtk
+    username: ''
+    password: ''
+    qos: 0
+camera_identity:
+  camera_count: 4
+  auto_force_ip: true
+  min_cameras: 1
+  max_cameras: 4
+  mapping_file: camera_mapping.json
+  roles:
+  - role: c1
+    name: RGB4
+    camera_id: CAMERA_001
+    user_names: []
+    serial: DB1358290
+    ip: 192.168.2.101
+    azimuth_deg: 0
+    elevation_deg: 23.12
+    location:
+      latitude_deg: 0
+      longitude_deg: 0
+      altitude_m: 0
+    intrinsics:
+      fx: 4789.881805
+      fy: 4671.952974
+      cx: 2048.0
+      cy: 1500.0
+    lens:
+      type: 16mm
+      model: 16mm
+      hfov_deg: 46.3
+      vfov_deg: 35.6
+      dfov_deg: 56.266242
+  - role: c2
+    name: RGB3
+    camera_id: CAMERA_002
+    user_names: []
+    serial: DA9454826
+    ip: 192.168.2.102
+    azimuth_deg: 0
+    elevation_deg: 59.16
+    location:
+      latitude_deg: 0
+      longitude_deg: 0
+      altitude_m: 0
+    intrinsics:
+      fx: 4789.881805
+      fy: 4671.952974
+      cx: 2048.0
+      cy: 1500.0
+    lens:
+      type: 16mm
+      model: 16mm
+      hfov_deg: 46.3
+      vfov_deg: 35.6
+      dfov_deg: 56.266242
+  - role: c3
+    name: RGB2
+    camera_id: CAMERA_003
+    user_names: []
+    serial: DB1358435
+    ip: 192.168.1.101
+    azimuth_deg: 0
+    elevation_deg: 22.9
+    location:
+      latitude_deg: 0
+      longitude_deg: 0
+      altitude_m: 0
+    intrinsics:
+      fx: 4789.881805
+      fy: 4671.952974
+      cx: 2048.0
+      cy: 1500.0
+    lens:
+      type: 16mm
+      model: 16mm
+      hfov_deg: 46.3
+      vfov_deg: 35.6
+      dfov_deg: 56.266242
+  - role: c4
+    name: RGB1
+    camera_id: CAMERA_004
+    user_names: []
+    serial: DB1358399
+    ip: 192.168.1.102
+    azimuth_deg: 0
+    elevation_deg: 60.41
+    location:
+      latitude_deg: 0
+      longitude_deg: 0
+      altitude_m: 0
+    intrinsics:
+      fx: 4789.881805
+      fy: 4671.952974
+      cx: 2048.0
+      cy: 1500.0
+    lens:
+      type: 16mm
+      model: 16mm
+      hfov_deg: 46.3
+      vfov_deg: 35.6
+      dfov_deg: 56.266242
+device_location:
+  device_id: DEVICE_001
+  coordinate_system: WGS84_ENU
+  longitude_deg: 0
+  latitude_deg: 0
+  altitude_m: 0
+camera_settings:
+  width: 4096
+  height: 3000
+  decimation_horizontal: 1
+  decimation_vertical: 1
+  pixel_format: 17301513
+  acquisition_fps: 10
+  gev_packet_size: auto
+  gev_scpd: 3500
+  stream_buffer_handling_mode: 2
+  exposure_auto_modes:
+  - 1
+  auto_exposure_upper_us: 8000
+  gain_auto_modes:
+  - 1
+  balance_white_auto: 0
+  black_level: 240
+  bayer_convert: COLOR_BAYER_RG2BGR
+  swap_rb_after_demosaic: true
+communication:
+  mode: mqtt
+mqtt:
+  host: 106.52.252.194
+  port: 1883
+  client_id: ''
+  username: ''
+  password: ''
+  subscribe_topics: []
+  publish_topics:
+    detection: detection/surroundA2
+  qos: 0
+  publish_empty_detections: false
+  log_enabled: true
+  log_dir: mqtt_logs
+  log_filename_prefix: mqtt_reports
+zmq:
+  pub:
+    bind_host: 127.0.0.1
+    bind_port: 10002
+  sub:
+    connect_host: 127.0.0.1
+    connect_port: 10021
+  send_hz: 10
+  id_gate_az_deg: 1.2
+  id_gate_el_deg: 0.9
+  id_max_age_s: 3
