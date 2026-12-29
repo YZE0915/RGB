@@ -134,7 +134,7 @@ conda activate color_detector
 ```
 
 每个启用相机都必须在配置界面选择实际安装的 12mm、16mm 或 50mm 镜头并保存。
-程序启动时会根据镜头 H/V FOV 和降采样后的有效画面重新计算 `fx/fy`；未选择镜头时会拒绝启动，
+程序启动时会根据镜头 H/V FOV 和原始画面重新计算 `fx/fy`；未选择镜头时会拒绝启动，
 避免使用错误内参静默上报错误角度。
 
 ### RTK 角度标定
@@ -172,20 +172,18 @@ model:
   path: weights/best_14000_0730.pt
   confidence_threshold: 0.1
   device: cuda:0
-  imgsz: 1088
+  imgsz: 1056
 
 camera_settings:
-  # 4096x3000 全传感器做 2x2 硬件降采样；不是 ROI，完整视场仍然保留。
-  width: 2048
-  height: 1500
-  decimation_horizontal: 2
-  decimation_vertical: 2
+  width: 4096
+  height: 3000
+  decimation_horizontal: 1
+  decimation_vertical: 1
   acquisition_fps: 10.0
 
 detection:
-  # 完整画面等比例缩小到此画布；左右黑边不属于相机视场。
-  width: 2560
-  height: 1440
+  width: 4096
+  height: 3000
   resize_mode: letterbox
 
 communication:
@@ -201,9 +199,7 @@ zmq:
   send_hz: 1.0
 ```
 
-相机首先将完整 `4096 × 3000` 传感器画面硬件降采样为 `2048 × 1500`，单帧数据量约为原来的 1/4，
-但不会裁掉外围视场。`letterbox` 再将有效画面等比例缩小为约 `1966 × 1440`，
-再放到 `2560 × 1440` 黑色画布中央。程序会按有效画面宽高换算 `fx/fy`，黑边不会计入视场角。
+实时检测固定使用原图，覆盖旧配置中的采集尺寸、降采样、检测尺寸与 imgsz。每帧沿横向从 0、1013、2027、3040 开始，纵向从 0、972、1944 开始，取 12 张 1056×1056 切片。每轮有新帧的相机共同推理，四路齐备时为 48 片。检测框还原到原图后按相机、类别做 IoU 0.5 NMS。请复核标定、像素抑制半径、显存与网络带宽。
 
 ## 启动
 

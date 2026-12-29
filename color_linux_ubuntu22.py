@@ -90,6 +90,9 @@ CONFIG_PATH = os.path.join(APP_DIR, '0824_color_three_config.yaml')
 with open(CONFIG_PATH, encoding='utf-8') as f:
     yaml_config = yaml.safe_load(f)
 
+from tiled_inference import native_config, predict_tiles
+native_config(yaml_config)
+
 
 def cfg(section, default=None):
     value = yaml_config.get(section, default if default is not None else {})
@@ -187,7 +190,7 @@ def letterbox_frame(image, target_width, target_height, pad_value=0):
         'pad_y': pad_y,
         'scale': scale,
     }
-    # The normal 2048x1500 configuration already matches the detection canvas.
+    # The normal 4096x3000 configuration already matches the detection canvas.
     # Avoid a no-op resize plus a full-frame allocation/copy on every camera.
     if (source_width == int(target_width) and source_height == int(target_height)
             and resized_width == source_width and resized_height == source_height
@@ -282,10 +285,10 @@ class ColorCameraDevice:
                 else:
                     print(f'[{self.cam_id}] Set GevSCPSPacketSize={packet_size} warning, ret={ret}')
 
-            width = int(self.settings.get('width', 2048))
-            height = int(self.settings.get('height', 1500))
-            decimation_h = int(self.settings.get('decimation_horizontal', 2))
-            decimation_v = int(self.settings.get('decimation_vertical', 2))
+            width = int(self.settings.get('width', 4096))
+            height = int(self.settings.get('height', 3000))
+            decimation_h = int(self.settings.get('decimation_horizontal', 1))
+            decimation_v = int(self.settings.get('decimation_vertical', 1))
             # Width/Height alone are ROI nodes. Decimation reduces the complete
             # sensor instead, preserving the lens field of view while reducing
             # the GigE payload. Reset persisted ROI offsets before configuring it.
@@ -336,7 +339,7 @@ class ColorCameraDevice:
             actual_width = actual_dimensions.get('Width', width)
             actual_height = actual_dimensions.get('Height', height)
             if actual_width != width or actual_height != height:
-                print(f'[{self.cam_id}] Decimated full-frame request was not applied: '
+                print(f'[{self.cam_id}] Native full-frame request was not applied: '
                       f'requested={width}x{height} actual={actual_width}x{actual_height}')
                 return False
             actual_decimation_h = actual_dimensions.get('DecimationHorizontal', decimation_h)
@@ -1016,7 +1019,6 @@ class Color3YoloSaveApp:
         configured_device = MODEL_CONFIG.get('device', 'cuda:0')
         self.device = configured_device if torch.cuda.is_available() else 'cpu'
         self.conf_thresh = float(MODEL_CONFIG.get('confidence_threshold', 0.1))
-        self.detector_imgsz = int(MODEL_CONFIG.get('imgsz', 1088))
         self.inference_target_fps = max(0.1, float(MODEL_CONFIG.get('inference_fps', 10.0)))
         self.inference_interval = 1.0 / self.inference_target_fps
         fp_config = cfg('false_positive_suppression', {})
@@ -1043,8 +1045,8 @@ class Color3YoloSaveApp:
         self.resize_pad_value = int(DETECTION_CONFIG.get('pad_value', 0))
         self.resize_log_lock = threading.Lock()
         self.resize_logged_cameras = set()
-        source_width = int(CAMERA_CONFIG.get('width', 2048))
-        source_height = int(CAMERA_CONFIG.get('height', 1500))
+        source_width = int(CAMERA_CONFIG.get('width', 4096))
+        source_height = int(CAMERA_CONFIG.get('height', 3000))
         if self.resize_mode == 'letterbox':
             active_width, active_height, pad_x, pad_y, _ = letterbox_dimensions(
                 source_width, source_height, self.det_w, self.det_h)
@@ -1813,27 +1815,25 @@ class Color3YoloSaveApp:
                 continue
             try:
                 last_inference_at = time.perf_counter()
-                results = self.model(batch, conf=self.conf_thresh, verbose=False, device=self.device, imgsz=self.detector_imgsz)
+                results = list(predict_tiles(self.model, batch, conf=self.conf_thresh, verbose=False, device=self.device))
                 output_times.append(time.perf_counter())
                 if len(output_times) > 30:
                     output_times.pop(0)
                 if len(output_times) >= 2:
                     self.inference_fps = (len(output_times) - 1) / max(1e-6, output_times[-1] - output_times[0])
                 dets = {}
-                for i, result in enumerate(results):
+                for i, (boxes, names) in enumerate(results):
                     cam_id, ip, seq, frame_ts = batch_info[i]
                     overlays = []
                     detections = []
                     role = self.cam_to_save_key.get(cam_id, cam_id)
                     spec = next((x for x in CAMERA_ROLES if str(x['role']) == role), {})
                     intrinsics = spec.get('intrinsics', {})
-                    if result.boxes is not None and len(result.boxes) > 0:
-                        xyxy = result.boxes.xyxy.cpu().numpy()
-                        confs = result.boxes.conf.cpu().numpy()
-                        classes = result.boxes.cls.cpu().numpy()
+                    if len(boxes):
+                        xyxy, confs, classes = boxes[:, :4], boxes[:, 4], boxes[:, 5]
                         for j in range(len(xyxy)):
                             class_id = int(classes[j])
-                            class_name = str(result.names.get(class_id, class_id))
+                            class_name = str(names.get(class_id, class_id))
                             overlays.append((j + 1, tuple(map(int, xyxy[j])),
                                              round(float(confs[j]), 3), class_name))
                             fx = float(intrinsics.get('fx', 0.0))

@@ -35,6 +35,9 @@ LENS_PRESETS = {
 }
 
 
+from tiled_inference import native_config
+
+
 def normalize_lens_presets(data):
     """Make the selected lens type authoritative for FOV and focal pixels."""
     roles = data.get('camera_identity', {}).get('roles', [])
@@ -67,11 +70,11 @@ def load_config():
         data = yaml.safe_load(stream)
     if not isinstance(data, dict):
         raise ValueError('配置文件根节点必须是对象')
-    return data
+    return normalize_lens_presets(native_config(data))
 
 
 def validate_config(data, allow_missing_rtk_locations=False, skip_rtk_validation=False):
-    normalize_lens_presets(data)
+    normalize_lens_presets(native_config(data))
     required = ('model', 'detection', 'camera_settings', 'camera_identity', 'communication')
     missing = [key for key in required if not isinstance(data.get(key), dict)]
     if missing:
