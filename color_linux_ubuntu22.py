@@ -90,7 +90,7 @@ CONFIG_PATH = os.path.join(APP_DIR, '0824_color_three_config.yaml')
 with open(CONFIG_PATH, encoding='utf-8') as f:
     yaml_config = yaml.safe_load(f)
 
-from tiled_inference import native_config, predict_tiles, portrait_frame
+from tiled_inference import native_config, predict_tiles, portrait_frame, apply_lens, tile_layout
 native_config(yaml_config)
 
 
@@ -1037,6 +1037,7 @@ class Color3YoloSaveApp:
             f'confidence<={self.fixed_background_suppressor.suppress_confidence_below:.2f}',
             flush=True,
         )
+        self.tile_layout = tile_layout(DETECTION_CONFIG)
         self.det_w = int(DETECTION_CONFIG.get('width', 1920))
         self.det_h = int(DETECTION_CONFIG.get('height', 1080))
         self.resize_mode = str(DETECTION_CONFIG.get('resize_mode', 'letterbox')).strip().lower()
@@ -1063,9 +1064,7 @@ class Color3YoloSaveApp:
                     f'Camera {role} has no valid lens calibration. '
                     'Open open_config_gui.sh, select the actual lens, then save the configuration.')
             lens_type = str(lens['type']).strip()
-            # Lens type is the source of truth. This prevents stale H/V values
-            # from a previously selected lens affecting angle calculations.
-            lens.update(LENS_FOV_PRESETS[lens_type])
+            apply_lens(spec, LENS_FOV_PRESETS[lens_type])
             try:
                 hfov = float(lens['hfov_deg'])
                 vfov = float(lens['vfov_deg'])
@@ -1816,7 +1815,7 @@ class Color3YoloSaveApp:
                 continue
             try:
                 last_inference_at = time.perf_counter()
-                results = list(predict_tiles(self.model, batch, conf=self.conf_thresh, verbose=False, device=self.device))
+                results = list(predict_tiles(self.model, batch, layout=self.tile_layout, conf=self.conf_thresh, verbose=False, device=self.device))
                 output_times.append(time.perf_counter())
                 if len(output_times) > 30:
                     output_times.pop(0)

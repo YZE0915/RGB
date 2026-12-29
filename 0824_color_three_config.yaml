@@ -5,6 +5,9 @@ model:
   imgsz: 1056
   inference_fps: 10
 detection:
+  tile_cols: 3
+  tile_rows: 4
+  tile_size: 1056
   width: 3000
   height: 4096
   resize_mode: letterbox

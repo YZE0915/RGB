@@ -4,7 +4,7 @@ from unittest.mock import Mock
 
 import numpy as np
 
-from tiled_inference import OFFSETS, portrait_frame, native_config, predict_tiles
+from tiled_inference import tile_layout, apply_lens, OFFSETS, portrait_frame, native_config, predict_tiles
 
 
 class TileTests(unittest.TestCase):
@@ -50,3 +50,21 @@ class TileTests(unittest.TestCase):
         native_config(native_config(cfg))
         self.assertEqual((k['cx'], k['cy']), (1500, 2048))
         self.assertEqual(cfg['camera_settings']['decimation_horizontal'], 1)
+
+    def test_custom_layout(self):
+        size, offsets = tile_layout(dict(tile_cols=2, tile_rows=3, tile_size=1536))
+        self.assertEqual(len(offsets), 6)
+        self.assertEqual(offsets[-1], (3000-size, 4096-size))
+        with self.assertRaises(ValueError):
+            tile_layout(dict(tile_cols=2))
+        with self.assertRaises(ValueError):
+            tile_layout(dict(tile_rows=3.5))
+
+    def test_fov_override(self):
+        role = dict(lens=dict(hfov_deg=34.25))
+        preset = dict(hfov_deg=35.6, vfov_deg=46.3)
+        apply_lens(role, preset)
+        self.assertEqual(role['lens'], dict(hfov_deg=34.25, vfov_deg=46.3))
+        role['lens']['vfov_deg'] = 180
+        with self.assertRaises(ValueError):
+            apply_lens(role, preset)

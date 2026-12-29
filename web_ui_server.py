@@ -35,11 +35,11 @@ LENS_PRESETS = {
 }
 
 
-from tiled_inference import native_config
+from tiled_inference import native_config, apply_lens
 
 
 def normalize_lens_presets(data):
-    """Make the selected lens type authoritative for FOV and focal pixels."""
+    """Use presets only for missing angles, then recompute focal pixels."""
     roles = data.get('camera_identity', {}).get('roles', [])
     capture = data.get('camera_settings', {})
     detection = data.get('detection', {})
@@ -57,10 +57,10 @@ def normalize_lens_presets(data):
         preset = LENS_PRESETS.get(lens_type)
         if not preset:
             continue
-        lens.update(preset)
+        apply_lens(role, preset)
         intrinsics = role.setdefault('intrinsics', {})
-        intrinsics['fx'] = round(active_w / (2 * math.tan(math.radians(preset['hfov_deg']) / 2)), 6)
-        intrinsics['fy'] = round(active_h / (2 * math.tan(math.radians(preset['vfov_deg']) / 2)), 6)
+        intrinsics['fx'] = round(active_w / (2 * math.tan(math.radians(lens['hfov_deg']) / 2)), 6)
+        intrinsics['fy'] = round(active_h / (2 * math.tan(math.radians(lens['vfov_deg']) / 2)), 6)
     return data
 
 
